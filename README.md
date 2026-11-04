@@ -26,6 +26,17 @@ Si l'ancien kiosque (Chromium + `waf-kiosk.service`) est installé, le désactiv
 sudo systemctl disable --now waf-kiosk waf-screen1 waf-screen2 2>/dev/null
 ```
 
+## PC léger : Debian sans bureau (recommandé pour les petits PC)
+1. Clé USB **Debian netinst** (debian.org) → installer. **Laisser le mot de passe root vide** (le compte créé aura `sudo`).
+   À « Sélection des logiciels » : tout décocher sauf **utilitaires usuels du système**.
+2. Se connecter, puis :
+```
+wget -qO- https://raw.githubusercontent.com/michel428/waf-signage-linux/main/installer-debian.sh | sudo bash
+sudo reboot
+```
+Au démarrage : connexion automatique → WAF Signage sur chaque écran, rien d'autre (Openbox, ~150 Mo de mémoire).
+Ordre des écrans : `/etc/waf-signage/ecrans.conf`. Console de secours : Ctrl+Alt+F2.
+
 ## Mises à jour automatiques
 - Dans l'admin signage : **Réglages → Applis des écrans** → dépôt GitHub (ex. `ton-compte/waf-signage-linux`, dépôt **public**).
 - Le PC vérifie chaque nuit vers 3 h 30 (et 10 min après chaque démarrage), installe la nouvelle version
