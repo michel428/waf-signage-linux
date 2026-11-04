@@ -1,0 +1,37 @@
+{
+  "name": "waf-lumieres",
+  "productName": "WAF Lumieres",
+  "version": "1.0.0",
+  "description": "WAF Lumières — console lumière et lumières en rythme avec la musique (Linux)",
+  "author": "WAF Forme <contact@waf-forme.fr>",
+  "homepage": "https://signage.waf-forme.fr",
+  "license": "UNLICENSED",
+  "main": "app/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --linux deb AppImage --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "fr.wafforme.lumieres",
+    "productName": "WAF Lumieres",
+    "executableName": "waf-lumieres",
+    "artifactName": "waf-lumieres-${version}.${ext}",
+    "files": ["app/**/*", "package.json"],
+    "directories": { "buildResources": "build", "output": "dist" },
+    "linux": {
+      "target": ["deb", "AppImage"],
+      "icon": "build/icon.png",
+      "category": "AudioVideo",
+      "synopsis": "Lumières du club WAF Forme en rythme avec la musique",
+      "maintainer": "WAF Forme <contact@waf-forme.fr>",
+      "desktop": { "Name": "WAF Lumières" }
+    },
+    "deb": {
+      "depends": ["libnss3", "libgtk-3-0", "libxss1", "libasound2 | libasound2t64", "pulseaudio-utils"]
+    }
+  }
+}

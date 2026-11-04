@@ -20,7 +20,8 @@ jobs:
 
       - name: Trouver le projet
         run: |
-          DIR=$(dirname "$(find . -name package.json -not -path '*/node_modules/*' | head -1)")
+          # Appli des écrans : le package.json qui n'est pas dans « lumieres »
+          DIR=$(dirname "$(find . -name package.json -not -path '*/node_modules/*' -not -path '*/lumieres/*' | head -1)")
           echo "Projet trouvé dans : $DIR"
           echo "PROJ=$DIR" >> $GITHUB_ENV
 
@@ -33,6 +34,17 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp dist/*.deb "$GITHUB_WORKSPACE/out/waf-signage.deb"
           cp dist/*.AppImage "$GITHUB_WORKSPACE/out/waf-signage.AppImage"
+
+      - name: Construire WAF Lumières (PC musique)
+        run: |
+          L=$(dirname "$(find . -path '*/lumieres/package.json' -not -path '*/node_modules/*' | head -1)")
+          [ -f "$L/package.json" ] || { echo "pas d'appli lumieres"; exit 0; }
+          cd "$L"
+          npm version "1.0.${{ github.run_number }}" --no-git-tag-version
+          npm install --no-audit --no-fund
+          npx electron-builder --linux deb AppImage --publish never
+          cp dist/*.deb "$GITHUB_WORKSPACE/out/waf-lumieres.deb"
+          cp dist/*.AppImage "$GITHUB_WORKSPACE/out/waf-lumieres.AppImage"
 
       - uses: actions/upload-artifact@v4
         with:
