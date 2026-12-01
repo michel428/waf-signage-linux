@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('WafApp', {
   baseUrl: () => s('baseUrl'),
   version: () => s('version'),
   device: () => s('device'),
+  deviceDiag: () => s('deviceDiag'),
   screenName: () => s('screenName'),
   slug: () => s('slug'),
   label: () => s('label'),

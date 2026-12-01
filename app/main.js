@@ -231,6 +231,22 @@ ipcMain.on('waf:sync', (e, fn, a, b) => {
   switch (fn) {
     case 'baseUrl': r = BASE; break;
     case 'version': r = app.getVersion() + ' (Linux)'; break;
+    case 'deviceDiag': {
+      // diagnostic envoyé au Monitoring (IP locale, réseau, machine)
+      const ips = []; let net = '';
+      for (const [name, list] of Object.entries(os.networkInterfaces())) {
+        for (const a of list || []) {
+          if (a.family !== 'IPv4' && a.family !== 4) continue;
+          if (a.internal || /^(docker|veth|br-|virbr|lo)/.test(name)) continue;
+          ips.push(name + ':' + a.address);
+          if (!net) net = /^(wl|wlan)/.test(name) ? 'WIFI' : (/^(en|eth)/.test(name) ? 'ETHERNET' : '');
+        }
+      }
+      r = JSON.stringify({ ip: ips, net, os: os.type() + ' ' + os.release(), model: os.hostname(),
+                           cores: os.cpus().length, ram_mb: Math.round(os.totalmem() / 1048576),
+                           ram_free_mb: Math.round(os.freemem() / 1048576) });
+      break;
+    }
     case 'device': r = os.hostname() + ' · ' + (w ? 'Écran ' + w.num : '') + ' · ' + os.type() + ' ' + os.release(); break;
     case 'slug': r = sc.slug || ''; break;
     case 'label': r = sc.label || ''; break;
