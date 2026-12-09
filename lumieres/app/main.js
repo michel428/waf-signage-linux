@@ -246,21 +246,31 @@ setInterval(() => {
 
 // ───────────────────────── Spotify suit la veille du signage (v1.1) ─────────────────────────
 // Toutes les minutes : le club est-il fermé (horaires, congés, jours fermés) ? Au passage
-// « ouvert → fermé », Spotify est mis en pause, en même temps que les écrans s'endorment.
+// « ouvert → fermé », Spotify est mis en pause, en même temps que les écrans s'endorment ;
+// au passage « fermé → ouvert », la lecture reprend (Spotify est lancé s'il était fermé).
 const SIGNAGE = 'https://signage.waf-forme.fr';
 let clubSleep = null;
 function signageBase() {
   const m = String(cfg.consoleUrl || '').match(/^(https?:\/\/[^\s?#]+?)\/coach\//i);
   return m ? m[1] : SIGNAGE;
 }
-function pauseSpotify() {
+function spotify(cmd) {
   // MPRIS : playerctl s'il est installé, sinon dbus-send (toujours présent sur Mint / Ubuntu)
-  execFile('playerctl', ['--player=spotify', 'pause'], { timeout: 4000 }, (err) => {
+  const method = cmd === 'play' ? 'Play' : 'Pause';
+  execFile('playerctl', ['--player=spotify', cmd], { timeout: 4000 }, (err) => {
     if (!err) return;
     execFile('dbus-send', ['--print-reply', '--dest=org.mpris.MediaPlayer2.spotify', '/org/mpris/MediaPlayer2',
-      'org.mpris.MediaPlayer2.Player.Pause'], { timeout: 4000 }, () => {});
+      'org.mpris.MediaPlayer2.Player.' + method], { timeout: 4000 }, (e2) => {
+      // Spotify fermé à l'ouverture du club : on le lance, puis on démarre la lecture
+      if (e2 && cmd === 'play') {
+        try { spawn('spotify', [], { detached: true, stdio: 'ignore' }).unref(); } catch (e) {}
+        setTimeout(() => execFile('dbus-send', ['--print-reply', '--dest=org.mpris.MediaPlayer2.spotify', '/org/mpris/MediaPlayer2',
+          'org.mpris.MediaPlayer2.Player.Play'], { timeout: 4000 }, () => {}), 15000);
+      }
+    });
   });
 }
+const pauseSpotify = () => spotify('pause');
 async function checkClub() {
   if (!cfg.spotifyStop) return;
   try {
@@ -269,6 +279,7 @@ async function checkClub() {
     if (!j || !j.success) return;
     const sleep = !!j.sleep;
     if (sleep && clubSleep === false) pauseSpotify();      // fermeture du club → pause
+    if (!sleep && clubSleep === true) spotify('play');      // ouverture du club → reprise de la lecture
     clubSleep = sleep;
   } catch (e) { /* réseau coupé : on réessaie à la minute suivante */ }
 }
