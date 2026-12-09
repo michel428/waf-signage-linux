@@ -247,7 +247,12 @@ ipcMain.on('waf:sync', (e, fn, a, b) => {
                            ram_free_mb: Math.round(os.freemem() / 1048576) });
       break;
     }
-    case 'device': r = os.hostname() + ' · ' + (w ? 'Écran ' + w.num : '') + ' · ' + os.type() + ' ' + os.release(); break;
+    case 'device': {
+      // L'IP locale est affichée dans le menu (coin haut-gauche) pour la retrouver facilement
+      const ip = [].concat(...Object.values(os.networkInterfaces())).find(a => a && (a.family === 'IPv4' || a.family === 4) && !a.internal);
+      r = os.hostname() + ' · ' + (w ? 'Écran ' + w.num : '') + ' · IP ' + (ip ? ip.address : '?') + ' · ' + os.type() + ' ' + os.release();
+      break;
+    }
     case 'slug': r = sc.slug || ''; break;
     case 'label': r = sc.label || ''; break;
     case 'online': r = true; break;

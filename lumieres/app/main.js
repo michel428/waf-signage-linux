@@ -26,7 +26,7 @@ app.commandLine.appendSwitch('disable-features', 'Translate,MediaSessionService'
 
 // ───────────────────────── Configuration ─────────────────────────
 const CFG_FILE = path.join(app.getPath('userData'), 'config.json');
-let cfg = { source: '@DEFAULT_MONITOR@', sens: 6, box: '', consoleUrl: '', autostartAsked: false };
+let cfg = { source: '@DEFAULT_MONITOR@', sens: 6, box: '', consoleUrl: '', autostartAsked: false, screen: 'cours-co', spotifyStop: true };
 try { cfg = Object.assign(cfg, JSON.parse(fs.readFileSync(CFG_FILE, 'utf8'))); } catch (e) {}
 function saveCfg() { try { fs.mkdirSync(path.dirname(CFG_FILE), { recursive: true }); fs.writeFileSync(CFG_FILE, JSON.stringify(cfg, null, 2)); } catch (e) {} }
 
@@ -243,6 +243,37 @@ setInterval(() => {
     box: { ok: now - box.at < 4000, ip: box.ip, mode: box.mode, active: box.active, dmx: box.dmx, ago: box.at ? Math.round((now - box.at) / 1000) : -1 },
   });
 }, 50);
+
+// ───────────────────────── Spotify suit la veille du signage (v1.1) ─────────────────────────
+// Toutes les minutes : le club est-il fermé (horaires, congés, jours fermés) ? Au passage
+// « ouvert → fermé », Spotify est mis en pause, en même temps que les écrans s'endorment.
+const SIGNAGE = 'https://signage.waf-forme.fr';
+let clubSleep = null;
+function signageBase() {
+  const m = String(cfg.consoleUrl || '').match(/^(https?:\/\/[^\s?#]+?)\/coach\//i);
+  return m ? m[1] : SIGNAGE;
+}
+function pauseSpotify() {
+  // MPRIS : playerctl s'il est installé, sinon dbus-send (toujours présent sur Mint / Ubuntu)
+  execFile('playerctl', ['--player=spotify', 'pause'], { timeout: 4000 }, (err) => {
+    if (!err) return;
+    execFile('dbus-send', ['--print-reply', '--dest=org.mpris.MediaPlayer2.spotify', '/org/mpris/MediaPlayer2',
+      'org.mpris.MediaPlayer2.Player.Pause'], { timeout: 4000 }, () => {});
+  });
+}
+async function checkClub() {
+  if (!cfg.spotifyStop) return;
+  try {
+    const r = await fetch(signageBase() + '/api/club-state.php?screen=' + encodeURIComponent(cfg.screen || 'cours-co'), { cache: 'no-store' });
+    const j = await r.json();
+    if (!j || !j.success) return;
+    const sleep = !!j.sleep;
+    if (sleep && clubSleep === false) pauseSpotify();      // fermeture du club → pause
+    clubSleep = sleep;
+  } catch (e) { /* réseau coupé : on réessaie à la minute suivante */ }
+}
+setInterval(checkClub, 60 * 1000);
+setTimeout(checkClub, 15 * 1000);
 
 app.whenReady().then(() => {
   if (!cfg.autostartAsked) { enableAutostart(); cfg.autostartAsked = true; saveCfg(); }
